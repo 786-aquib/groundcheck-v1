@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Groundcheck · Policy verifier</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 5%;max-width:1090px;background:#f7f8f4;color:#152e2a;font:16px/1.5 system-ui}nav,footer{display:flex;align-items:center;gap:18px;flex-wrap:wrap}nav{border-bottom:1px solid #cdd8d1;padding-bottom:18px}nav b{margin-right:auto;font-size:20px}a{color:#126750;font-weight:600}h1{letter-spacing:-.05em;font-size:clamp(32px,5vw,52px);line-height:1.1;margin:38px 0 16px}p{margin:8px 0 20px;color:#475e58}main{display:grid;grid-template-columns:1fr 1fr;gap:20px}label,summary{font-weight:600}textarea,select,button{font:inherit;color:inherit;border-radius:9px;padding:12px;border:1px solid #bdcbc3}textarea{display:block;width:100%;margin:8px 0;resize:vertical;min-height:105px}select{background:white;margin-bottom:22px;max-width:100%}button{background:#105b48;color:white;font-weight:600;padding:12px 24px;cursor:pointer}button:disabled{opacity:.65}summary{cursor:pointer}footer{margin:22px 0}small{color:#516860}article{background:white;border:1px solid #d6dfd9;border-radius:12px;padding:18px;margin:12px 0;overflow-wrap:anywhere}article b{display:block;margin:6px 0}article span{font:bold 13px monospace;color:#08664c}.CONTRADICTED{color:#b73928}.UNSUPPORTED,.MISSING{color:#965b06}pre{white-space:pre-wrap;background:#17342f;color:#def3df;padding:16px;border-radius:9px}details{margin:14px 0}@media(max-width:650px){main{grid-template-columns:1fr}nav{gap:10px;font-size:14px}}
+</style>
+<nav><b>✓ Groundcheck</b><a href="https://github.com/786-aquib/groundcheck-v1">Source</a><a href="https://codespaces.new/786-aquib/groundcheck-v1">Open CLI in Codespaces ↗</a></nav>
+<h1>Does the policy support the answer?</h1>
+<p>Choose an example or paste your own text. Check each claim against the original document.</p>
+<select aria-label="Example" id="example"></select>
+<main><label>Original document<textarea id="doc" rows="6"></textarea></label><label>LLM response<textarea id="answer" rows="6"></textarea></label></main>
+<details id="facts"><summary>Required facts (optional)</summary><textarea id="required" aria-label="Required facts" placeholder="One fact per line"></textarea></details>
+<footer><button id="run">Check claims →</button><small>Text is sent to this demo server. Use non-sensitive examples only.</small></footer>
+<section aria-live="polite" id="report"></section>
+<details><summary>Run the CLI locally</summary><pre>git clone https://github.com/786-aquib/groundcheck-v1.git
+cd groundcheck-v1
+uv run python -m groundcheck --demo</pre>Requires uv. In Codespaces, skip the first two lines.</details>
+<script type="module">
+const $=id=>document.getElementById(id), cases=await (await fetch('/cases.json')).json()
+const select=$('example'),out=$('report'),btn=$('run')
+cases.forEach((c,i)=>select.add(new Option(c.topic,i)))
+function load(){const c=cases[select.value];$('doc').value=c.reference;$('answer').value=c.answer;$('required').value=(c.required||[]).join('\n');$('facts').open=!!c.required;out.replaceChildren()}
+select.value='2';select.onchange=load;load()
+document.oninput=()=>out.replaceChildren()
+function add(parent,tag,text,cls=''){let el=document.createElement(tag);el.textContent=text;el.className=cls;parent.append(el);return el}
+btn.onclick=async()=>{
+btn.disabled=true;out.textContent='Checking claims… The first run can take a minute while MiniLM loads.'
+const body=()=>JSON.stringify({reference:$('doc').value,answer:$('answer').value,required:$('required').value.split('\n').map(s=>s.trim()).filter(Boolean)})
+const input=body()
+try{
+const res=await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:input})
+if(input!==body())return
+if(!res.ok){out.textContent=res.status===400?'Use shorter, non-empty inputs and at most five required facts.':'Checker unavailable. Please retry shortly.';return}
+const data=await res.json();out.replaceChildren()
+add(out,'h2','Claim checks')
+for(const f of data.findings){const a=add(out,'article','');add(a,'span',f.verdict,f.verdict);add(a,'b',f.claim);add(a,'div',f.reason);for(const p of f.evidence)add(a,'small','Document — '+p)}
+for(const m of data.missing){const a=add(out,'article','');add(a,'span','MISSING','MISSING');add(a,'b',m)}
+}catch{out.textContent='Unable to reach the checker. Please retry.'}finally{btn.disabled=false}}
+</script></html>

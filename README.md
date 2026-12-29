@@ -1,5 +1,11 @@
 # Groundcheck
 
+[Try the live checker](https://groundcheck-v1.vercel.app) · [Open a terminal in GitHub Codespaces](https://codespaces.new/786-aquib/groundcheck-v1)
+
+The live demo runs the same checker on Vercel. Choose a sample or paste your own document and response, then click **Check claims**. Use non-sensitive text only. The server may take a few seconds to load MiniLM. For private documents, use the local CLI below.
+
+Codespaces requires GitHub sign-in and uses your Codespaces allowance. Run the demo command below in its terminal. If uv is missing, install it with `python -m pip install uv`.
+
 Check an AI answer against a short English policy. Each claim gets a verdict, a reason and, where available, the original policy passage.
 
 ## Try it
@@ -60,3 +66,7 @@ The tests use both an intentionally overconfident fake and the actual model. On 
 - Model pairs above 512 tokens are skipped without truncation. Long documents also make exhaustive comparisons expensive.
 
 My next change would be to collect a separate set of labelled policy questions with exceptions, numeric bounds and paraphrases. I would tune the thresholds on a development split and measure false supports and missed valid claims on a held-out split.
+
+## Hosting
+
+Run `sh web/stage.sh` to copy the CLI package, examples and web adapter into `.deployment/`. Deploy that directory with the Vercel CLI. The deployment is manual. The web endpoint limits request size, passage comparisons and required facts to keep each run small.
